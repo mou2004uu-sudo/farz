@@ -31,7 +31,12 @@
         const captchaToken = cfg.turnstileSiteKey ? await turnstile(cfg.turnstileSiteKey) : undefined;
         return must(await sb.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined)).session;
       },
-      async login(email, password) { const sb = await sbP; must(await sb.auth.signInWithPassword({ email, password })); },
+      async login(email, password) {
+        const sb = await sbP;
+        // With bot protection on, the server wants a check token for password sign-ins too.
+        const captchaToken = cfg.turnstileSiteKey ? await turnstile(cfg.turnstileSiteKey) : undefined;
+        must(await sb.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined }));
+      },
       async logout() { const sb = await sbP; await sb.auth.signOut(); },
       async isAdmin() { const sb = await sbP; return must(await sb.rpc('is_admin')) === true; },
       async get(col, id) { const sb = await sbP; return must(await sb.from(col).select('data').eq('id', id).maybeSingle())?.data ?? null; },
