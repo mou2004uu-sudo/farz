@@ -225,9 +225,20 @@
     return new Promise((res, rej) => {
       const run = () => {
         const box = document.createElement('div');
-        box.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:50';
+        box.style.cssText = 'position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:50;text-align:center';
+        // Shown only if Cloudflare asks the visitor to tick the box (most visitors pass silently).
+        const hint = document.createElement('div');
+        hint.textContent = 'دوسة واحدة على المربع عشان نتأكد إنك مش روبوت';
+        hint.style.cssText = 'display:none;margin-bottom:6px;padding:6px 10px;border-radius:8px;background:#0b1730;color:#fff;font-size:14px';
+        const slot = document.createElement('div');
+        box.append(hint, slot);
         document.body.append(box);
-        window.turnstile.render(box, { sitekey, callback: t => { box.remove(); res(t); }, 'error-callback': () => { box.remove(); rej(err('captcha')); } });
+        window.turnstile.render(slot, {
+          sitekey,
+          callback: t => { box.remove(); res(t); },
+          'error-callback': () => { box.remove(); rej(err('captcha')); },
+          'before-interactive-callback': () => { hint.style.display = 'block'; },
+        });
       };
       if (window.turnstile) return run();
       const s = document.createElement('script');
